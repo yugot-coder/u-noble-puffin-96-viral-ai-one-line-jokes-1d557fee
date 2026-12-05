@@ -19,8 +19,19 @@ def main() -> None:
     assert 1 <= len(joke) <= 280, "entry must be 1-280 characters"
     out_dir = os.environ.get("OUTPUT_DIR", "/output")
     os.makedirs(out_dir, exist_ok=True)
-    with open(os.path.join(out_dir, "entry.txt"), "w", encoding="utf-8") as f:
+    out_path = os.path.join(out_dir, "entry.txt")
+    with open(out_path, "w", encoding="utf-8") as f:
         f.write(joke)
+    # Verify what was actually written: re-read the file and re-check the
+    # gate against the on-disk bytes, so a write/encoding fault fails loudly
+    # instead of shipping an entry the gate would refuse.
+    with open(out_path, "rb") as f:
+        raw = f.read()
+    written = raw.decode("utf-8")
+    assert written == joke, "written entry differs from the validated joke"
+    assert written.strip(), "entry must not be only white space"
+    assert "\n" not in written and "\r" not in written, "entry must be a single line"
+    assert 1 <= len(written) <= 280, "entry must be 1-280 characters"
 
 
 if __name__ == "__main__":
